@@ -1,1 +1,3 @@
 /api/checkout  /.netlify/functions/checkout  200
+/maison-aurelle-netlify  /  301
+/maison-aurelle-netlify/index.html  /  301
