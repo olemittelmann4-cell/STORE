@@ -1,4 +1,4 @@
-import catalog from '../../maison-aurelle-netlify/produkte.json' with { type: 'json' };
+import { loadCatalog } from '../lib/katalog.mjs';
 
 export default async (request) => {
   if (request.method !== 'POST') {
@@ -23,14 +23,21 @@ export default async (request) => {
   });
   ['DE', 'AT', 'CH'].forEach((country, index) => form.set(`shipping_address_collection[allowed_countries][${index}]`, country));
 
+  const { products: catalog } = await loadCatalog().catch(() => ({ products: null }));
+  if (!catalog) return Response.json(checkoutError, { status: 503 });
+
   let sum = 0;
   for (const [index, item] of items.entries()) {
     const product = catalog.find(entry => entry.id === item?.id);
     const qty = item?.qty;
-    if (!product || !product.sizes.includes(item.size) || !Number.isInteger(qty) || qty < 1 || qty > 10) {
-      return Response.json({ error: 'Ungültiger Artikel im Warenkorb.' }, { status: 400 });
+    if (!product || !product.sizes.includes(item.size)) {
+      return Response.json({ error: 'Ein Artikel in Ihrem Warenkorb ist nicht mehr verfügbar. Bitte entfernen Sie ihn und versuchen Sie es erneut.' }, { status: 400 });
+    }
+    if (!Number.isInteger(qty) || qty < 1 || qty > 10) {
+      return Response.json({ error: 'Ungültige Menge im Warenkorb.' }, { status: 400 });
     }
     const cents = Math.round(product.price * 100);
+    if (!(cents >= 50)) return Response.json(checkoutError, { status: 400 });
     sum += cents * qty;
     const prefix = `line_items[${index}]`;
     form.set(`${prefix}[quantity]`, qty);
