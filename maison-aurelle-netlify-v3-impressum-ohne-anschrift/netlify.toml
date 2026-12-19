@@ -1,0 +1,5 @@
+[build]
+  publish = "maison-aurelle-netlify"
+
+[functions]
+  directory = "netlify/functions"
